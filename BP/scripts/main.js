@@ -1,7 +1,12 @@
 import { world, system } from "@minecraft/server";
 
+// هادي باش نعرفو واش الـ Pack خدام
+world.afterEvents.playerSpawn.subscribe((ev) => {
+  ev.player.sendMessage("§a§l[Spear Mace] Pack خدام! ✅ كتب !lunge");
+});
+
 world.beforeEvents.chatSend.subscribe((ev) => {
-  const msg = ev.message.trim();
+  const msg = ev.message.trim().toLowerCase();
   if (msg === "!lunge" || msg === "lunge") {
     ev.cancel = true;
     doLungeSwap(ev.sender);
@@ -9,15 +14,7 @@ world.beforeEvents.chatSend.subscribe((ev) => {
 });
 
 function doLungeSwap(player) {
-  player.sendMessage("§eكيقلب على Spear و Mace...");
-
-  const invComp = player.getComponent("minecraft:inventory");
-  if (!invComp) {
-    player.sendMessage("§cماكاينش Inventory!");
-    return;
-  }
-  const inv = invComp.container;
-
+  const inv = player.getComponent("minecraft:inventory").container;
   let spearSlot = -1;
   let maceSlot = -1;
 
@@ -29,28 +26,17 @@ function doLungeSwap(player) {
     if (id.includes("mace")) maceSlot = i;
   }
 
-  if (spearSlot === -1) {
-    player.sendMessage("§cمالقيتش Spear! حطو فـ Hotbar");
-    return;
-  }
-  if (maceSlot === -1) {
-    player.sendMessage("§cمالقيتش Mace! حطو فـ Hotbar");
+  if (spearSlot === -1 || maceSlot === -1) {
+    player.sendMessage("§cخاصك Spear + Mace فـ Hotbar!");
     return;
   }
 
-  player.sendMessage("§aلقيت Spear فـ " + (spearSlot + 1) + " و Mace فـ " + (maceSlot + 1));
-
+  // 1 - هز Spear
   player.selectedSlotIndex = spearSlot;
 
+  // 2 - من بعد 0.2 ثانية، بدل لـ Mace
   system.runTimeout(() => {
     player.selectedSlotIndex = maceSlot;
     player.sendMessage("§a§lLunge Swap ناضي! 🔥");
   }, 4);
 }
-
-// حتى Wind Charge كيدير Lunge Swap
-world.afterEvents.itemUse.subscribe((ev) => {
-  if (ev.itemStack.typeId === "minecraft:wind_charge") {
-    doLungeSwap(ev.source);
-  }
-});
